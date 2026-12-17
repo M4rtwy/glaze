@@ -2,7 +2,7 @@
 //! windows and the offscreen preview.
 
 use windows::core::{w, Result, HSTRING, PCWSTR};
-use windows::Win32::Foundation::SIZE;
+use windows::Win32::Foundation::{GENERIC_READ, SIZE};
 use windows::Win32::Graphics::Direct2D::Common::*;
 use windows::Win32::Graphics::Direct2D::*;
 use windows::Win32::Graphics::DirectWrite::*;
@@ -21,7 +21,7 @@ pub const BAR_HEIGHT: f32 = 28.0;
 pub enum Icon {
     Image(IWICBitmap),
     Launchpad,
-    ControlCenter,
+    Settings,
 }
 
 pub struct Renderer {
@@ -74,6 +74,36 @@ impl Renderer {
             let image = self.wic.CreateBitmapFromHBITMAP(bitmap, None, WICBitmapUsePremultipliedAlpha);
             let _ = windows::Win32::Graphics::Gdi::DeleteObject(bitmap);
             Ok(Icon::Image(image?))
+        }
+    }
+
+    /// Loads a user supplied PNG from the icon folder, if it is there.
+    pub fn file_icon(&self, name: &str) -> Option<Icon> {
+        let home = std::env::var_os("USERPROFILE")?;
+        let path = std::path::Path::new(&home).join("Documents/glaze-zasoby/icons").join(name);
+        unsafe {
+            let decoder = self
+                .wic
+                .CreateDecoderFromFilename(
+                    &HSTRING::from(path.as_os_str()),
+                    None,
+                    GENERIC_READ,
+                    WICDecodeMetadataCacheOnDemand,
+                )
+                .ok()?;
+            let converter = self.wic.CreateFormatConverter().ok()?;
+            converter
+                .Initialize(
+                    &decoder.GetFrame(0).ok()?,
+                    &GUID_WICPixelFormat32bppPBGRA,
+                    WICBitmapDitherTypeNone,
+                    None,
+                    0.0,
+                    WICBitmapPaletteTypeCustom,
+                )
+                .ok()?;
+            let bitmap = self.wic.CreateBitmapFromSource(&converter, WICBitmapCacheOnLoad).ok()?;
+            Some(Icon::Image(bitmap))
         }
     }
 
@@ -224,7 +254,7 @@ impl Renderer {
                 let bitmap = t.CreateBitmapFromWicBitmap(source, None)?;
                 t.DrawBitmap(&bitmap, Some(&area), 1.0, D2D1_BITMAP_INTERPOLATION_MODE_LINEAR, None);
             }
-            // Temporary drawings until the macOS icons are added.
+            // Fallback drawings for when the icon files are missing.
             Icon::Launchpad => {
                 let back = t.CreateSolidColorBrush(&color(0xd9dde6, 1.0), None)?;
                 t.FillRoundedRectangle(&rounded(x, y, size, size, size * 0.23), &back);
@@ -236,7 +266,7 @@ impl Renderer {
                     t.FillRoundedRectangle(&rounded(cx, cy, 8.0 * unit, 8.0 * unit, 2.5 * unit), &dot);
                 }
             }
-            Icon::ControlCenter => {
+            Icon::Settings => {
                 let back = t.CreateSolidColorBrush(&color(0x2c2f36, 1.0), None)?;
                 let white = t.CreateSolidColorBrush(&color(0xffffff, 0.92), None)?;
                 t.FillRoundedRectangle(&rounded(x, y, size, size, size * 0.23), &back);

@@ -17,7 +17,7 @@ Status: early version with a menu bar and a dock. No background blur, island or 
 cargo build --release
 ```
 
-Apple fonts and icons are not included in this repository.
+Apple fonts and icons are not included in this repository. Optional PNG icons are read from `Documents/glaze-zasoby/icons` (`finder.png`, `launchpad.png`, `settings.png`, `trash.png`).
 
 ## Usage
 

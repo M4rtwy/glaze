@@ -26,7 +26,6 @@ enum Action {
     Open(String),
     App { path: String, exe: String },
     StartMenu,
-    QuickSettings,
 }
 
 struct Item {
@@ -60,10 +59,17 @@ pub fn content(renderer: &Renderer) -> Result<Content> {
     let mut items = vec![
         Item {
             name: "Finder".into(),
-            icon: renderer.shell_icon(&explorer)?,
+            icon: match renderer.file_icon("finder.png") {
+                Some(icon) => icon,
+                None => renderer.shell_icon(&explorer)?,
+            },
             action: Action::Open(explorer),
         },
-        Item { name: "Launchpad".into(), icon: Icon::Launchpad, action: Action::StartMenu },
+        Item {
+            name: "Launchpad".into(),
+            icon: renderer.file_icon("launchpad.png").unwrap_or(Icon::Launchpad),
+            action: Action::StartMenu,
+        },
     ];
     for path in system::installed_apps() {
         let text = path.display().to_string();
@@ -78,14 +84,17 @@ pub fn content(renderer: &Renderer) -> Result<Content> {
     }
     let separator = items.len();
     items.push(Item {
-        name: "Control Center".into(),
-        icon: Icon::ControlCenter,
-        action: Action::QuickSettings,
+        name: "System Settings".into(),
+        icon: renderer.file_icon("settings.png").unwrap_or(Icon::Settings),
+        action: Action::Open("ms-settings:".into()),
     });
     let bin = "shell:RecycleBinFolder";
     items.push(Item {
         name: "Trash".into(),
-        icon: renderer.shell_icon(bin)?,
+        icon: match renderer.file_icon("trash.png") {
+            Some(icon) => icon,
+            None => renderer.shell_icon(bin)?,
+        },
         action: Action::Open(bin.into()),
     });
     Ok(Content { items, separator })
@@ -253,7 +262,6 @@ unsafe fn activate(action: &Action) {
             }
         }
         Action::StartMenu => chord(&[VK_LWIN]),
-        Action::QuickSettings => chord(&[VK_LWIN, VK_A]),
     }
 }
 
