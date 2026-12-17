@@ -2,7 +2,7 @@
 
 A macOS-style desktop overlay for Windows, written in Rust (Win32 + Direct2D). It runs in the background as a desktop layer, not as a regular window.
 
-Status: empty skeleton. The overlay itself is not implemented yet.
+Status: early version with a menu bar and a dock. No background blur, island or widgets yet.
 
 ## Planned
 
@@ -18,3 +18,10 @@ cargo build --release
 ```
 
 Apple fonts and icons are not included in this repository.
+
+## Usage
+
+- `glaze` starts the overlay and hides the Windows taskbar.
+- Quit with `Ctrl+Alt+Q` or by clicking the logo in the menu bar. The taskbar comes back.
+- `glaze --restore` brings the taskbar back if the app was killed.
+- `glaze --render preview.png` draws the bar and dock to a file without opening windows.
